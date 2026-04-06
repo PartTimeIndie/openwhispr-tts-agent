@@ -1,4 +1,4 @@
-export type LocalTranscriptionProvider = "whisper" | "nvidia";
+export type LocalTranscriptionProvider = "whisper" | "nvidia" | "voxtral";
 
 export type TranscriptionStatus = "completed" | "failed" | "pending";
 
@@ -579,6 +579,46 @@ declare global {
         error?: string;
       }>;
       getParakeetDiagnostics: () => Promise<ParakeetDiagnosticsResult>;
+
+      // Voxtral Bridge — TTS + STT
+      voxtralBridgeStart: () => Promise<{ success: boolean; port?: number; error?: string }>;
+      voxtralBridgeStop: () => Promise<void>;
+      voxtralBridgeStatus: () => Promise<{
+        available: boolean;
+        running: boolean;
+        port: number | null;
+      }>;
+      transcribeVoxtral: (
+        audioBlob: ArrayBuffer,
+        options?: { language?: string }
+      ) => Promise<{ success: boolean; text?: string; error?: string; elapsed?: number }>;
+      voxtralSynthesize: (
+        text: string,
+        voice: string,
+        options?: { format?: string; speed?: number }
+      ) => Promise<ArrayBuffer>;
+      voxtralSynthesizeStreamUrl: () => Promise<{ url: string }>;
+      voxtralListVoices: () => Promise<
+        Array<{ id: string; name: string; isCustom: boolean }>
+      >;
+      voxtralCloneVoice: (
+        name: string,
+        audioBuffer: ArrayBuffer
+      ) => Promise<{ success: boolean; voice_id?: string; name?: string }>;
+      voxtralDeleteVoice: (voiceId: string) => Promise<{ success: boolean }>;
+      voxtralGetConfig: () => Promise<Record<string, unknown> | null>;
+      voxtralUpdateConfig: (configUpdate: Record<string, unknown>) => Promise<{
+        updated: boolean;
+        changes?: Record<string, unknown>;
+        config?: Record<string, unknown>;
+      }>;
+      voxtralModelsStatus: () => Promise<{
+        model_mode: string;
+        tts: { name: string; model_id: string; ready: boolean; loading: boolean; pid: number | null };
+        stt: { name: string; model_id: string; ready: boolean; loading: boolean; pid: number | null };
+      } | null>;
+      voxtralLoadModel: (which: "tts" | "stt") => Promise<{ success: boolean; status: unknown }>;
+      voxtralUnloadModel: (which: "tts" | "stt") => Promise<{ success: boolean; status: unknown }>;
 
       // Local AI model management
       modelGetAll: () => Promise<any[]>;

@@ -1,0 +1,33 @@
+{
+  "// DOCUMENTATION": "Voxtral Bridge configuration. All fields are optional — defaults are used if omitted.",
+
+  "tts_model": "mistralai/Voxtral-4B-TTS-2603",
+  "stt_model": "mistralai/Voxtral-Transcribe-0825",
+
+  "// model_mode options": "concurrent = both models loaded (needs >24GB VRAM), swap = load one at a time (16GB OK), tts_only = only TTS, stt_only = only STT",
+  "model_mode": "swap",
+
+  "// dtype options": "float16, bfloat16, float32, auto",
+  "dtype": "float16",
+
+  "// gpu_memory_utilization": "Fraction of GPU memory vLLM is allowed to use (0.0-1.0). Lower = safer, higher = more capacity.",
+  "gpu_memory_utilization": 0.90,
+
+  "// idle_timeout_seconds": "In swap mode: seconds to keep idle model loaded before unloading. 0 = unload immediately after use.",
+  "idle_timeout_seconds": 30,
+
+  "// max_model_len": "Maximum sequence length for vLLM. Lower = less VRAM. null = model default.",
+  "max_model_len": null,
+
+  "cuda_visible_devices": "0",
+
+  "// vllm_extra_args": "Additional CLI args passed to vLLM server (e.g., ['--quantization', 'awq'])",
+  "vllm_extra_args": [],
+
+  "// tts_vllm_port / stt_vllm_port": "Internal ports for the vLLM subprocesses. In swap mode only one runs at a time.",
+  "tts_vllm_port": 8101,
+  "stt_vllm_port": 8102,
+
+  "// startup_model": "In swap mode, which model to load first: tts, stt, or none",
+  "startup_model": "none"
+}

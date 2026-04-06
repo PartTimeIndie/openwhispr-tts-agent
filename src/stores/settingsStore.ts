@@ -66,6 +66,8 @@ const BOOLEAN_SETTINGS = new Set([
   "keepTranscriptionInClipboard",
   "dataRetentionEnabled",
   "noteFilesEnabled",
+  "ttsEnabled",
+  "ttsAutoSpeak",
 ]);
 
 const ARRAY_SETTINGS = new Set(["customDictionary", "gcalAccounts"]);
@@ -323,6 +325,19 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   agentSystemPrompt: readString("agentSystemPrompt", ""),
   agentEnabled: readBoolean("agentEnabled", true),
   cloudAgentMode: readString("cloudAgentMode", "openwhispr"),
+
+  // TTS settings
+  ttsEnabled: readBoolean("ttsEnabled", false),
+  ttsAutoSpeak: readBoolean("ttsAutoSpeak", true),
+  ttsVoice: readString("ttsVoice", "allison"),
+  ttsMode: readString("ttsMode", "local"),
+  sttVoxtralMode: readString("sttVoxtralMode", "local"),
+
+  setTtsEnabled: createBooleanSetter("ttsEnabled"),
+  setTtsAutoSpeak: createBooleanSetter("ttsAutoSpeak"),
+  setTtsVoice: createStringSetter("ttsVoice"),
+  setTtsMode: createStringSetter("ttsMode"),
+  setSttVoxtralMode: createStringSetter("sttVoxtralMode"),
 
   setUseLocalWhisper: createBooleanSetter("useLocalWhisper"),
   setWhisperModel: createStringSetter("whisperModel"),

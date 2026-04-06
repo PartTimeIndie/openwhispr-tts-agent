@@ -194,6 +194,7 @@ const DatabaseManager = require("./src/helpers/database");
 const ClipboardManager = require("./src/helpers/clipboard");
 const WhisperManager = require("./src/helpers/whisper");
 const ParakeetManager = require("./src/helpers/parakeet");
+const VoxtralBridgeManager = require("./src/helpers/voxtralBridgeManager");
 const TrayManager = require("./src/helpers/tray");
 const IPCHandlers = require("./src/helpers/ipcHandlers");
 const UpdateManager = require("./src/updater");
@@ -219,6 +220,7 @@ let databaseManager = null;
 let clipboardManager = null;
 let whisperManager = null;
 let parakeetManager = null;
+let voxtralBridgeManager = null;
 let trayManager = null;
 let updateManager = null;
 let globeKeyManager = null;
@@ -292,6 +294,7 @@ function initializeCoreManagers() {
     whisperCudaManager = new WhisperCudaManager();
   }
   parakeetManager = new ParakeetManager();
+  voxtralBridgeManager = new VoxtralBridgeManager();
   googleCalendarManager = new GoogleCalendarManager(databaseManager, windowManager);
   meetingDetectionEngine = new MeetingDetectionEngine(
     googleCalendarManager,
@@ -315,6 +318,7 @@ function initializeCoreManagers() {
     clipboardManager,
     whisperManager,
     parakeetManager,
+    voxtralBridgeManager,
     windowManager,
     updateManager,
     windowsKeyManager,
@@ -369,6 +373,25 @@ function initializeDeferredManagers() {
 
   googleCalendarManager.start();
   meetingDetectionEngine.start();
+
+  // Start Voxtral Bridge if TTS is enabled or voxtral STT is selected
+  const ttsEnabled = process.env.TTS_ENABLED === "true";
+  const isVoxtralProvider = process.env.LOCAL_TRANSCRIPTION_PROVIDER === "voxtral";
+  if ((ttsEnabled || isVoxtralProvider) && voxtralBridgeManager.isAvailable()) {
+    const bridgeOptions = {};
+    if (process.env.TTS_MODE) bridgeOptions.modelMode = process.env.TTS_MODE === "local" ? undefined : undefined;
+    if (process.env.VOXTRAL_MODEL_MODE) bridgeOptions.modelMode = process.env.VOXTRAL_MODEL_MODE;
+    if (process.env.VOXTRAL_TTS_MODEL) bridgeOptions.ttsModel = process.env.VOXTRAL_TTS_MODEL;
+    if (process.env.VOXTRAL_STT_MODEL) bridgeOptions.sttModel = process.env.VOXTRAL_STT_MODEL;
+    if (process.env.VOXTRAL_DTYPE) bridgeOptions.dtype = process.env.VOXTRAL_DTYPE;
+    if (process.env.VOXTRAL_GPU_MEMORY) bridgeOptions.gpuMemoryUtilization = parseFloat(process.env.VOXTRAL_GPU_MEMORY);
+    if (process.env.VOXTRAL_STARTUP_MODEL) bridgeOptions.startupModel = process.env.VOXTRAL_STARTUP_MODEL;
+    voxtralBridgeManager.start(bridgeOptions).catch((err) => {
+      require("./src/helpers/debugLogger").debug("voxtral-bridge startup error (non-fatal)", {
+        error: err.message,
+      });
+    });
+  }
 }
 
 app.on("open-url", (event, url) => {
@@ -1189,6 +1212,9 @@ if (gotSingleInstanceLock) {
     modelManager.stopServer().catch(() => {});
     if (qdrantManager) {
       qdrantManager.stop().catch(() => {});
+    }
+    if (voxtralBridgeManager) {
+      voxtralBridgeManager.stop().catch(() => {});
     }
   });
 }

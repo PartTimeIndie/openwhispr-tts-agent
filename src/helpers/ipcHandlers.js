@@ -95,6 +95,7 @@ class IPCHandlers {
     this.clipboardManager = managers.clipboardManager;
     this.whisperManager = managers.whisperManager;
     this.parakeetManager = managers.parakeetManager;
+    this.voxtralBridgeManager = managers.voxtralBridgeManager;
     this.windowManager = managers.windowManager;
     this.updateManager = managers.updateManager;
     this.windowsKeyManager = managers.windowsKeyManager;
@@ -1459,6 +1460,97 @@ class IPCHandlers {
 
     ipcMain.handle("parakeet-server-status", async () => {
       return this.parakeetManager.getServerStatus();
+    });
+
+    // -----------------------------------------------------------------------
+    // Voxtral Bridge — TTS + STT
+    // -----------------------------------------------------------------------
+
+    ipcMain.handle("voxtral-bridge-start", async () => {
+      try {
+        await this.voxtralBridgeManager.start();
+        return { success: true, port: this.voxtralBridgeManager.getPort() };
+      } catch (error) {
+        debugLogger.error("voxtral-bridge-start failed", { error: error.message });
+        return { success: false, error: error.message };
+      }
+    });
+
+    ipcMain.handle("voxtral-bridge-stop", async () => {
+      await this.voxtralBridgeManager.stop();
+    });
+
+    ipcMain.handle("voxtral-bridge-status", async () => {
+      return this.voxtralBridgeManager.getStatus();
+    });
+
+    ipcMain.handle("transcribe-voxtral", async (event, audioBlob, options = {}) => {
+      debugLogger.log("transcribe-voxtral called", {
+        audioBlobSize: audioBlob?.byteLength || audioBlob?.length || 0,
+        options,
+      });
+
+      try {
+        const result = await this.voxtralBridgeManager.transcribe(audioBlob, options);
+        debugLogger.log("Voxtral transcription result", {
+          success: result.success,
+          hasText: !!result.text,
+          elapsed: result.elapsed,
+        });
+        return result;
+      } catch (error) {
+        debugLogger.error("transcribe-voxtral failed", { error: error.message });
+        return { success: false, error: error.message };
+      }
+    });
+
+    ipcMain.handle("voxtral-synthesize", async (event, text, voice, options = {}) => {
+      try {
+        const audioBuffer = await this.voxtralBridgeManager.synthesize(text, voice, options);
+        return audioBuffer;
+      } catch (error) {
+        debugLogger.error("voxtral-synthesize failed", { error: error.message });
+        throw error;
+      }
+    });
+
+    ipcMain.handle("voxtral-synthesize-stream", async () => {
+      const url = this.voxtralBridgeManager.getSynthesizeStreamUrl();
+      if (!url) throw new Error("voxtral-bridge is not running");
+      return { url };
+    });
+
+    ipcMain.handle("voxtral-list-voices", async () => {
+      return this.voxtralBridgeManager.listVoices();
+    });
+
+    ipcMain.handle("voxtral-clone-voice", async (event, name, audioBuffer) => {
+      return this.voxtralBridgeManager.cloneVoice(name, audioBuffer);
+    });
+
+    ipcMain.handle("voxtral-delete-voice", async (event, voiceId) => {
+      return this.voxtralBridgeManager.deleteVoice(voiceId);
+    });
+
+    // Voxtral Bridge — Config & model management
+    ipcMain.handle("voxtral-get-config", async () => {
+      return this.voxtralBridgeManager.getConfig();
+    });
+
+    ipcMain.handle("voxtral-update-config", async (event, configUpdate) => {
+      return this.voxtralBridgeManager.updateConfig(configUpdate);
+    });
+
+    ipcMain.handle("voxtral-models-status", async () => {
+      return this.voxtralBridgeManager.getModelsStatus();
+    });
+
+    ipcMain.handle("voxtral-load-model", async (event, which) => {
+      return this.voxtralBridgeManager.loadModel(which);
+    });
+
+    ipcMain.handle("voxtral-unload-model", async (event, which) => {
+      return this.voxtralBridgeManager.unloadModel(which);
     });
 
     ipcMain.handle("cleanup-app", async (event) => {

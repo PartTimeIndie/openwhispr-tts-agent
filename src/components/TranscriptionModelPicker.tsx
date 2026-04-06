@@ -217,6 +217,7 @@ const VALID_CLOUD_PROVIDER_IDS = CLOUD_PROVIDER_TABS.map((p) => p.id);
 const LOCAL_PROVIDER_TABS: Array<{ id: string; name: string; disabled?: boolean }> = [
   { id: "whisper", name: "OpenAI Whisper" },
   { id: "nvidia", name: "NVIDIA Parakeet" },
+  { id: "voxtral", name: "Voxtral Transcribe" },
 ];
 
 interface ModeToggleProps {
@@ -993,6 +994,13 @@ export default function TranscriptionModelPicker({
           <div className="p-2">
             {internalLocalProvider === "whisper" && renderLocalModels()}
             {internalLocalProvider === "nvidia" && renderParakeetModels()}
+            {internalLocalProvider === "voxtral" && (
+              <div className="text-xs text-muted-foreground p-3 text-center">
+                Voxtral Transcribe runs via the Voxtral Bridge server.
+                <br />
+                Ensure the bridge is running (Settings → Agent Mode → TTS).
+              </div>
+            )}
           </div>
         </div>
       )}
