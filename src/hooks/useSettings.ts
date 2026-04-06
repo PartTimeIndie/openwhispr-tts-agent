@@ -69,6 +69,11 @@ export interface AgentModeSettings {
   agentSystemPrompt: string;
   agentEnabled: boolean;
   cloudAgentMode: string;
+  ttsEnabled: boolean;
+  ttsAutoSpeak: boolean;
+  ttsVoice: string;
+  ttsMode: string;
+  sttVoxtralMode: string;
 }
 
 function useSettingsInternal() {

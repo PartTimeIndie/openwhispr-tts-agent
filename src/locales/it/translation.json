@@ -2096,5 +2096,27 @@
     "close": "Chiudi chat",
     "newChat": "Nuova chat",
     "conversationSelector": "Cambia conversazione"
+  },
+  "tts": {
+    "title": "Text-to-Speech",
+    "description": "Leggi ad alta voce le risposte dell'agente con Voxtral TTS",
+    "enabled": "Attiva TTS",
+    "enabledDescription": "Leggi automaticamente le risposte dell'agente",
+    "mode": "Modalità TTS",
+    "modeLocal": "Locale (GPU)",
+    "modeLocalDescription": "Esegui Voxtral TTS localmente. Richiede GPU NVIDIA con 16GB+ di VRAM.",
+    "modeCloud": "Cloud (Mistral API)",
+    "modeCloudDescription": "Usa l'API cloud di Mistral per TTS. Richiede chiave API Mistral.",
+    "voice": "Voce",
+    "voiceDescription": "Seleziona una voce per l'output TTS",
+    "voiceDefault": "Predefinita",
+    "cloneVoice": "Clona voce",
+    "cloneVoiceDescription": "Carica da 3 a 25 secondi di audio di riferimento per creare una voce personalizzata",
+    "cloneVoiceButton": "Carica audio di riferimento",
+    "customVoices": "Voci personalizzate",
+    "deleteVoice": "Elimina",
+    "playSample": "Riproduci esempio",
+    "speaking": "Riproduzione...",
+    "stopSpeaking": "Ferma"
   }
 }

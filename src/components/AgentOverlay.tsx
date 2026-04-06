@@ -7,6 +7,8 @@ import { AgentInput } from "./agent/AgentInput";
 import AudioManager from "../helpers/audioManager";
 import { useChatPersistence } from "./chat/useChatPersistence";
 import { useChatStreaming } from "./chat/useChatStreaming";
+import { useTTS } from "../hooks/useTTS";
+import { getSettings } from "../stores/settingsStore";
 import type { Message } from "./chat/types";
 
 const MIN_HEIGHT = 200;
@@ -20,12 +22,18 @@ export default function AgentOverlay() {
 
   const persistence = useChatPersistence();
   const { messages, setMessages, handleNewChat: persistenceNewChat } = persistence;
+  const tts = useTTS();
 
   const streaming = useChatStreaming({
     messages,
     setMessages,
     onStreamComplete: (_assistantId, content, toolCalls) => {
       persistence.saveAssistantMessage(content, toolCalls);
+      // Trigger TTS for agent response if enabled
+      const settings = getSettings();
+      if (settings.ttsEnabled && content.trim()) {
+        tts.speak(content);
+      }
     },
   });
 
@@ -153,6 +161,7 @@ export default function AgentOverlay() {
 
   useEffect(() => {
     const unsubStart = window.electronAPI?.onAgentStartRecording?.(() => {
+      tts.stop(); // Stop TTS when user starts recording
       audioManagerRef.current?.startRecording();
     });
 
@@ -165,6 +174,7 @@ export default function AgentOverlay() {
       if (state === "listening") {
         audioManagerRef.current?.stopRecording();
       } else if (state === "idle") {
+        tts.stop(); // Stop TTS when user starts recording
         audioManagerRef.current?.startRecording();
       }
     });
@@ -204,6 +214,8 @@ export default function AgentOverlay() {
           partialTranscript={partialTranscript}
           onTextSubmit={handleTranscriptionComplete}
           onCancel={streaming.cancelStream}
+          isSpeaking={tts.isSpeaking}
+          onStopSpeaking={tts.stop}
         />
       </div>
 

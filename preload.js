@@ -249,6 +249,20 @@ contextBridge.exposeInMainWorld("electronAPI", {
   parakeetServerStop: () => ipcRenderer.invoke("parakeet-server-stop"),
   parakeetServerStatus: () => ipcRenderer.invoke("parakeet-server-status"),
 
+  // Voxtral Bridge — TTS + STT
+  voxtralBridgeStart: () => ipcRenderer.invoke("voxtral-bridge-start"),
+  voxtralBridgeStop: () => ipcRenderer.invoke("voxtral-bridge-stop"),
+  voxtralBridgeStatus: () => ipcRenderer.invoke("voxtral-bridge-status"),
+  transcribeVoxtral: (audioBlob, options) =>
+    ipcRenderer.invoke("transcribe-voxtral", audioBlob, options),
+  voxtralSynthesize: (text, voice, options) =>
+    ipcRenderer.invoke("voxtral-synthesize", text, voice, options),
+  voxtralSynthesizeStreamUrl: () => ipcRenderer.invoke("voxtral-synthesize-stream"),
+  voxtralListVoices: () => ipcRenderer.invoke("voxtral-list-voices"),
+  voxtralCloneVoice: (name, audioBuffer) =>
+    ipcRenderer.invoke("voxtral-clone-voice", name, audioBuffer),
+  voxtralDeleteVoice: (voiceId) => ipcRenderer.invoke("voxtral-delete-voice", voiceId),
+
   // Window control functions
   windowMinimize: () => ipcRenderer.invoke("window-minimize"),
   windowMaximize: () => ipcRenderer.invoke("window-maximize"),

@@ -2091,5 +2091,27 @@
     "close": "关闭聊天",
     "newChat": "新对话",
     "conversationSelector": "切换对话"
+  },
+  "tts": {
+    "title": "Text-to-Speech",
+    "description": "使用 Voxtral TTS 朗读智能助手的回复",
+    "enabled": "启用 TTS",
+    "enabledDescription": "自动朗读智能助手的回复",
+    "mode": "TTS 模式",
+    "modeLocal": "本地 (GPU)",
+    "modeLocalDescription": "在本地运行 Voxtral TTS。需要 NVIDIA GPU（16GB+ VRAM）。",
+    "modeCloud": "云端 (Mistral API)",
+    "modeCloudDescription": "使用 Mistral 云端 API 进行 TTS。需要 Mistral API 密钥。",
+    "voice": "语音",
+    "voiceDescription": "选择 TTS 输出的语音",
+    "voiceDefault": "默认",
+    "cloneVoice": "克隆语音",
+    "cloneVoiceDescription": "上传 3–25 秒的参考音频以创建自定义语音",
+    "cloneVoiceButton": "上传参考音频",
+    "customVoices": "自定义语音",
+    "deleteVoice": "删除",
+    "playSample": "播放示例",
+    "speaking": "正在朗读...",
+    "stopSpeaking": "停止"
   }
 }

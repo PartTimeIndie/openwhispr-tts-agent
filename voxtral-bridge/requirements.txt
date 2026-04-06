@@ -1,0 +1,7 @@
+vllm>=0.18.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.34.0
+python-multipart>=0.0.18
+httpx>=0.28.0
+soundfile>=0.13.0
+numpy>=1.26.0

@@ -481,6 +481,9 @@ registerProcessor("pcm-streaming-processor", PCMStreamingProcessor);
         if (localProvider === "nvidia") {
           activeModel = parakeetModel;
           result = await this.processWithLocalParakeet(audioBlob, parakeetModel, metadata);
+        } else if (localProvider === "voxtral") {
+          activeModel = "voxtral-transcribe";
+          result = await this.processWithVoxtralTranscribe(audioBlob, metadata);
         } else {
           activeModel = whisperModel;
           result = await this.processWithLocalWhisper(audioBlob, whisperModel, metadata);
@@ -729,6 +732,83 @@ registerProcessor("pcm-streaming-processor", PCMStreamingProcessor);
         }
       } else {
         throw new Error(`Parakeet failed: ${error.message}`);
+      }
+    }
+  }
+
+  async processWithVoxtralTranscribe(audioBlob, metadata = {}) {
+    const timings = {};
+
+    try {
+      const arrayBuffer = await audioBlob.arrayBuffer();
+      const language = getSettings().preferredLanguage;
+      const options = {};
+      if (language && language !== "auto") {
+        options.language = language;
+      }
+
+      logger.debug(
+        "Voxtral transcription starting",
+        {
+          audioFormat: audioBlob.type,
+          audioSizeBytes: audioBlob.size,
+        },
+        "performance"
+      );
+
+      const transcriptionStart = performance.now();
+      const result = await window.electronAPI.transcribeVoxtral(arrayBuffer, options);
+      timings.transcriptionProcessingDurationMs = Math.round(
+        performance.now() - transcriptionStart
+      );
+
+      logger.debug(
+        "Voxtral transcription complete",
+        {
+          transcriptionProcessingDurationMs: timings.transcriptionProcessingDurationMs,
+          success: result.success,
+        },
+        "performance"
+      );
+
+      if (result.success && result.text) {
+        const rawText = result.text;
+        const reasoningStart = performance.now();
+        const text = await this.processTranscription(result.text, "local-voxtral");
+        timings.reasoningProcessingDurationMs = Math.round(performance.now() - reasoningStart);
+
+        if (text !== null && text !== undefined) {
+          return {
+            success: true,
+            text: text || result.text,
+            rawText,
+            source: "local-voxtral",
+            timings,
+          };
+        } else {
+          throw new Error("No text transcribed");
+        }
+      } else {
+        throw new Error(result.error || "Voxtral transcription failed");
+      }
+    } catch (error) {
+      if (error.message === "No audio detected") {
+        throw error;
+      }
+
+      const { allowOpenAIFallback, useLocalWhisper: isLocalMode } = getSettings();
+
+      if (allowOpenAIFallback && isLocalMode) {
+        try {
+          const fallbackResult = await this.processWithOpenAIAPI(audioBlob, metadata);
+          return { ...fallbackResult, source: "openai-fallback" };
+        } catch (fallbackError) {
+          throw new Error(
+            `Voxtral failed: ${error.message}. OpenAI fallback also failed: ${fallbackError.message}`
+          );
+        }
+      } else {
+        throw new Error(`Voxtral failed: ${error.message}`);
       }
     }
   }

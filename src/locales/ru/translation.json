@@ -2096,5 +2096,27 @@
     "close": "Закрыть чат",
     "newChat": "Новый чат",
     "conversationSelector": "Сменить беседу"
+  },
+  "tts": {
+    "title": "Text-to-Speech",
+    "description": "Озвучивание ответов агента с помощью Voxtral TTS",
+    "enabled": "Включить TTS",
+    "enabledDescription": "Автоматически озвучивать ответы агента",
+    "mode": "Режим TTS",
+    "modeLocal": "Локально (GPU)",
+    "modeLocalDescription": "Запуск Voxtral TTS локально. Требуется NVIDIA GPU с 16 ГБ+ VRAM.",
+    "modeCloud": "Облако (Mistral API)",
+    "modeCloudDescription": "Использовать облачный API Mistral для TTS. Требуется ключ API Mistral.",
+    "voice": "Голос",
+    "voiceDescription": "Выберите голос для вывода TTS",
+    "voiceDefault": "По умолчанию",
+    "cloneVoice": "Клонировать голос",
+    "cloneVoiceDescription": "Загрузите 3–25 секунд референсного аудио для создания пользовательского голоса",
+    "cloneVoiceButton": "Загрузить референсное аудио",
+    "customVoices": "Пользовательские голоса",
+    "deleteVoice": "Удалить",
+    "playSample": "Воспроизвести образец",
+    "speaking": "Воспроизведение...",
+    "stopSpeaking": "Остановить"
   }
 }
