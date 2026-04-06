@@ -378,7 +378,15 @@ function initializeDeferredManagers() {
   const ttsEnabled = process.env.TTS_ENABLED === "true";
   const isVoxtralProvider = process.env.LOCAL_TRANSCRIPTION_PROVIDER === "voxtral";
   if ((ttsEnabled || isVoxtralProvider) && voxtralBridgeManager.isAvailable()) {
-    voxtralBridgeManager.start().catch((err) => {
+    const bridgeOptions = {};
+    if (process.env.TTS_MODE) bridgeOptions.modelMode = process.env.TTS_MODE === "local" ? undefined : undefined;
+    if (process.env.VOXTRAL_MODEL_MODE) bridgeOptions.modelMode = process.env.VOXTRAL_MODEL_MODE;
+    if (process.env.VOXTRAL_TTS_MODEL) bridgeOptions.ttsModel = process.env.VOXTRAL_TTS_MODEL;
+    if (process.env.VOXTRAL_STT_MODEL) bridgeOptions.sttModel = process.env.VOXTRAL_STT_MODEL;
+    if (process.env.VOXTRAL_DTYPE) bridgeOptions.dtype = process.env.VOXTRAL_DTYPE;
+    if (process.env.VOXTRAL_GPU_MEMORY) bridgeOptions.gpuMemoryUtilization = parseFloat(process.env.VOXTRAL_GPU_MEMORY);
+    if (process.env.VOXTRAL_STARTUP_MODEL) bridgeOptions.startupModel = process.env.VOXTRAL_STARTUP_MODEL;
+    voxtralBridgeManager.start(bridgeOptions).catch((err) => {
       require("./src/helpers/debugLogger").debug("voxtral-bridge startup error (non-fatal)", {
         error: err.message,
       });

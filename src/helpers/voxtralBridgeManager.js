@@ -60,12 +60,12 @@ class VoxtralBridgeManager {
     return this.getBinaryPath() !== null;
   }
 
-  async start() {
+  async start(options = {}) {
     if (this.startupPromise) return this.startupPromise;
     if (this.ready) return;
     if (this.process) await this.stop();
 
-    this.startupPromise = this._doStart();
+    this.startupPromise = this._doStart(options);
     try {
       await this.startupPromise;
     } finally {
@@ -73,7 +73,7 @@ class VoxtralBridgeManager {
     }
   }
 
-  async _doStart() {
+  async _doStart(options = {}) {
     const binaryPath = this.getBinaryPath();
     if (!binaryPath) throw new Error("voxtral-bridge binary/script not found");
 
@@ -81,6 +81,17 @@ class VoxtralBridgeManager {
 
     const isPythonScript = binaryPath.endsWith(".py");
     const args = ["--port", String(this.port), "--host", "127.0.0.1"];
+
+    // Pass configurable options as CLI args
+    if (options.modelMode) args.push("--model-mode", options.modelMode);
+    if (options.ttsModel) args.push("--tts-model", options.ttsModel);
+    if (options.sttModel) args.push("--stt-model", options.sttModel);
+    if (options.dtype) args.push("--dtype", options.dtype);
+    if (options.gpuMemoryUtilization != null) args.push("--gpu-memory-utilization", String(options.gpuMemoryUtilization));
+    if (options.idleTimeout != null) args.push("--idle-timeout", String(options.idleTimeout));
+    if (options.maxModelLen != null) args.push("--max-model-len", String(options.maxModelLen));
+    if (options.cudaDevices) args.push("--cuda-devices", options.cudaDevices);
+    if (options.startupModel) args.push("--startup-model", options.startupModel);
 
     let command, spawnArgs;
     if (isPythonScript) {
@@ -255,6 +266,102 @@ class VoxtralBridgeManager {
       running: this.ready && this.process !== null,
       port: this.port,
     };
+  }
+
+  /**
+   * Get detailed model loading status from the bridge.
+   */
+  async getModelsStatus() {
+    if (!this.ready) return null;
+
+    const fetch = (await import("node-fetch")).default;
+    try {
+      const resp = await fetch(`${this.getBaseUrl()}/v1/models/status`);
+      if (!resp.ok) return null;
+      return resp.json();
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Update bridge configuration at runtime (hot-reload).
+   * Useful for changing model_mode, models, VRAM settings without restarting.
+   */
+  async updateConfig(configUpdate) {
+    if (!this.ready) throw new Error("voxtral-bridge is not running");
+
+    const fetch = (await import("node-fetch")).default;
+    const resp = await fetch(`${this.getBaseUrl()}/v1/config`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(configUpdate),
+    });
+
+    if (!resp.ok) {
+      const body = await resp.text();
+      throw new Error(`Config update failed: ${body.slice(0, 200)}`);
+    }
+
+    return resp.json();
+  }
+
+  /**
+   * Get the current bridge configuration.
+   */
+  async getConfig() {
+    if (!this.ready) return null;
+
+    const fetch = (await import("node-fetch")).default;
+    try {
+      const resp = await fetch(`${this.getBaseUrl()}/v1/config`);
+      if (!resp.ok) return null;
+      return resp.json();
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Manually load a specific model (tts or stt).
+   */
+  async loadModel(which) {
+    if (!this.ready) throw new Error("voxtral-bridge is not running");
+
+    const fetch = (await import("node-fetch")).default;
+    const resp = await fetch(`${this.getBaseUrl()}/v1/models/load`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: which }),
+    });
+
+    if (!resp.ok) {
+      const body = await resp.text();
+      throw new Error(`Model load failed: ${body.slice(0, 200)}`);
+    }
+
+    return resp.json();
+  }
+
+  /**
+   * Manually unload a specific model (tts or stt).
+   */
+  async unloadModel(which) {
+    if (!this.ready) throw new Error("voxtral-bridge is not running");
+
+    const fetch = (await import("node-fetch")).default;
+    const resp = await fetch(`${this.getBaseUrl()}/v1/models/unload`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: which }),
+    });
+
+    if (!resp.ok) {
+      const body = await resp.text();
+      throw new Error(`Model unload failed: ${body.slice(0, 200)}`);
+    }
+
+    return resp.json();
   }
 
   // -----------------------------------------------------------------------

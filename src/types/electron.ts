@@ -606,6 +606,19 @@ declare global {
         audioBuffer: ArrayBuffer
       ) => Promise<{ success: boolean; voice_id?: string; name?: string }>;
       voxtralDeleteVoice: (voiceId: string) => Promise<{ success: boolean }>;
+      voxtralGetConfig: () => Promise<Record<string, unknown> | null>;
+      voxtralUpdateConfig: (configUpdate: Record<string, unknown>) => Promise<{
+        updated: boolean;
+        changes?: Record<string, unknown>;
+        config?: Record<string, unknown>;
+      }>;
+      voxtralModelsStatus: () => Promise<{
+        model_mode: string;
+        tts: { name: string; model_id: string; ready: boolean; loading: boolean; pid: number | null };
+        stt: { name: string; model_id: string; ready: boolean; loading: boolean; pid: number | null };
+      } | null>;
+      voxtralLoadModel: (which: "tts" | "stt") => Promise<{ success: boolean; status: unknown }>;
+      voxtralUnloadModel: (which: "tts" | "stt") => Promise<{ success: boolean; status: unknown }>;
 
       // Local AI model management
       modelGetAll: () => Promise<any[]>;

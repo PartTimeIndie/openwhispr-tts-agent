@@ -49,6 +49,69 @@ export default function AgentModeSettings() {
   const [voices, setVoices] = useState<Array<{ id: string; name: string; isCustom: boolean }>>([]);
   const [voicesLoading, setVoicesLoading] = useState(false);
 
+  // Bridge config state
+  const [bridgeConfig, setBridgeConfig] = useState<Record<string, unknown> | null>(null);
+  const [modelsStatus, setModelsStatus] = useState<{
+    model_mode: string;
+    tts: { ready: boolean; loading: boolean; model_id: string };
+    stt: { ready: boolean; loading: boolean; model_id: string };
+  } | null>(null);
+  const [configSaving, setConfigSaving] = useState(false);
+
+  // Local editable copies of bridge config fields
+  const [editModelMode, setEditModelMode] = useState("swap");
+  const [editTtsModel, setEditTtsModel] = useState("mistralai/Voxtral-4B-TTS-2603");
+  const [editSttModel, setEditSttModel] = useState("mistralai/Voxtral-Transcribe-0825");
+  const [editDtype, setEditDtype] = useState("float16");
+  const [editGpuMem, setEditGpuMem] = useState("0.90");
+  const [editIdleTimeout, setEditIdleTimeout] = useState("30");
+
+  // Fetch bridge config when TTS is enabled
+  useEffect(() => {
+    if (!ttsEnabled) return;
+    const fetchConfig = async () => {
+      const cfg = await window.electronAPI?.voxtralGetConfig?.();
+      if (cfg) {
+        setBridgeConfig(cfg);
+        setEditModelMode((cfg.model_mode as string) || "swap");
+        setEditTtsModel((cfg.tts_model as string) || "mistralai/Voxtral-4B-TTS-2603");
+        setEditSttModel((cfg.stt_model as string) || "mistralai/Voxtral-Transcribe-0825");
+        setEditDtype((cfg.dtype as string) || "float16");
+        setEditGpuMem(String(cfg.gpu_memory_utilization ?? 0.9));
+        setEditIdleTimeout(String(cfg.idle_timeout_seconds ?? 30));
+      }
+      const status = await window.electronAPI?.voxtralModelsStatus?.();
+      if (status) setModelsStatus(status as typeof modelsStatus);
+    };
+    fetchConfig();
+    // Refresh models status every 5s
+    const interval = setInterval(async () => {
+      const status = await window.electronAPI?.voxtralModelsStatus?.();
+      if (status) setModelsStatus(status as typeof modelsStatus);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [ttsEnabled]);
+
+  const handleSaveBridgeConfig = useCallback(async () => {
+    setConfigSaving(true);
+    try {
+      await window.electronAPI?.voxtralUpdateConfig?.({
+        model_mode: editModelMode,
+        tts_model: editTtsModel,
+        stt_model: editSttModel,
+        dtype: editDtype,
+        gpu_memory_utilization: parseFloat(editGpuMem),
+        idle_timeout_seconds: parseInt(editIdleTimeout, 10),
+      });
+      const cfg = await window.electronAPI?.voxtralGetConfig?.();
+      if (cfg) setBridgeConfig(cfg);
+    } catch {
+      // Config update failed — non-fatal
+    } finally {
+      setConfigSaving(false);
+    }
+  }, [editModelMode, editTtsModel, editSttModel, editDtype, editGpuMem, editIdleTimeout]);
+
   // Fetch available voices when TTS is enabled
   useEffect(() => {
     if (!ttsEnabled) return;
@@ -416,6 +479,186 @@ export default function AgentModeSettings() {
               )}
             </SettingsPanel>
           </div>
+
+          {/* Advanced Bridge Configuration */}
+          {ttsEnabled && (
+            <div>
+              <SectionHeader
+                title={t("tts.bridgeConfig", "Bridge Configuration")}
+                description={t("tts.bridgeConfigDescription", "Advanced settings for the Voxtral Bridge server. Changes are applied at runtime.")}
+              />
+              <SettingsPanel>
+                {/* Model Status Indicator */}
+                {modelsStatus && (
+                  <SettingsPanelRow>
+                    <div className="w-full space-y-1.5">
+                      <div className="text-xs font-medium text-foreground mb-1">{t("tts.modelStatus", "Model Status")}</div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className={`w-2 h-2 rounded-full ${modelsStatus.tts.ready ? "bg-green-500" : modelsStatus.tts.loading ? "bg-yellow-500 animate-pulse" : "bg-muted-foreground/30"}`} />
+                        <span className="text-muted-foreground">TTS:</span>
+                        <span>{modelsStatus.tts.ready ? "Loaded" : modelsStatus.tts.loading ? "Loading..." : "Not loaded"}</span>
+                        <span className="text-muted-foreground/50 ml-1 truncate max-w-[200px]">{modelsStatus.tts.model_id}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs">
+                        <span className={`w-2 h-2 rounded-full ${modelsStatus.stt.ready ? "bg-green-500" : modelsStatus.stt.loading ? "bg-yellow-500 animate-pulse" : "bg-muted-foreground/30"}`} />
+                        <span className="text-muted-foreground">STT:</span>
+                        <span>{modelsStatus.stt.ready ? "Loaded" : modelsStatus.stt.loading ? "Loading..." : "Not loaded"}</span>
+                        <span className="text-muted-foreground/50 ml-1 truncate max-w-[200px]">{modelsStatus.stt.model_id}</span>
+                      </div>
+                      <div className="flex gap-2 mt-2">
+                        <button
+                          onClick={() => window.electronAPI?.voxtralLoadModel?.("tts")}
+                          className="text-xs px-2 py-1 rounded bg-surface-1 dark:bg-surface-raised border border-border/50 hover:bg-muted transition-colors"
+                        >
+                          Load TTS
+                        </button>
+                        <button
+                          onClick={() => window.electronAPI?.voxtralLoadModel?.("stt")}
+                          className="text-xs px-2 py-1 rounded bg-surface-1 dark:bg-surface-raised border border-border/50 hover:bg-muted transition-colors"
+                        >
+                          Load STT
+                        </button>
+                        <button
+                          onClick={() => window.electronAPI?.voxtralUnloadModel?.("tts")}
+                          className="text-xs px-2 py-1 rounded bg-surface-1 dark:bg-surface-raised border border-border/50 hover:bg-muted transition-colors"
+                        >
+                          Unload TTS
+                        </button>
+                        <button
+                          onClick={() => window.electronAPI?.voxtralUnloadModel?.("stt")}
+                          className="text-xs px-2 py-1 rounded bg-surface-1 dark:bg-surface-raised border border-border/50 hover:bg-muted transition-colors"
+                        >
+                          Unload STT
+                        </button>
+                      </div>
+                    </div>
+                  </SettingsPanelRow>
+                )}
+
+                {/* Model Mode */}
+                <SettingsPanelRow>
+                  <SettingsRow
+                    label={t("tts.modelMode", "Model Mode")}
+                    description={t("tts.modelModeDescription", "How to manage GPU VRAM between TTS and STT models")}
+                  >
+                    <select
+                      value={editModelMode}
+                      onChange={(e) => setEditModelMode(e.target.value)}
+                      className="text-xs bg-surface-1 dark:bg-surface-raised border border-border/50 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    >
+                      <option value="swap">Swap (16GB VRAM)</option>
+                      <option value="concurrent">Concurrent (&gt;24GB VRAM)</option>
+                      <option value="tts_only">TTS Only</option>
+                      <option value="stt_only">STT Only</option>
+                    </select>
+                  </SettingsRow>
+                </SettingsPanelRow>
+
+                {/* TTS Model */}
+                <SettingsPanelRow>
+                  <SettingsRow
+                    label={t("tts.ttsModelId", "TTS Model")}
+                    description={t("tts.ttsModelIdDescription", "HuggingFace model ID or local path for TTS")}
+                  >
+                    <input
+                      type="text"
+                      value={editTtsModel}
+                      onChange={(e) => setEditTtsModel(e.target.value)}
+                      className="text-xs bg-surface-1 dark:bg-surface-raised border border-border/50 rounded-md px-2 py-1.5 w-[260px] focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    />
+                  </SettingsRow>
+                </SettingsPanelRow>
+
+                {/* STT Model */}
+                <SettingsPanelRow>
+                  <SettingsRow
+                    label={t("tts.sttModelId", "STT Model")}
+                    description={t("tts.sttModelIdDescription", "HuggingFace model ID or local path for STT")}
+                  >
+                    <input
+                      type="text"
+                      value={editSttModel}
+                      onChange={(e) => setEditSttModel(e.target.value)}
+                      className="text-xs bg-surface-1 dark:bg-surface-raised border border-border/50 rounded-md px-2 py-1.5 w-[260px] focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    />
+                  </SettingsRow>
+                </SettingsPanelRow>
+
+                {/* Dtype */}
+                <SettingsPanelRow>
+                  <SettingsRow
+                    label={t("tts.dtype", "Data Type")}
+                    description={t("tts.dtypeDescription", "Precision for model inference. float16 is recommended for most GPUs.")}
+                  >
+                    <select
+                      value={editDtype}
+                      onChange={(e) => setEditDtype(e.target.value)}
+                      className="text-xs bg-surface-1 dark:bg-surface-raised border border-border/50 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    >
+                      <option value="float16">float16</option>
+                      <option value="bfloat16">bfloat16</option>
+                      <option value="float32">float32</option>
+                      <option value="auto">auto</option>
+                    </select>
+                  </SettingsRow>
+                </SettingsPanelRow>
+
+                {/* GPU Memory Utilization */}
+                <SettingsPanelRow>
+                  <SettingsRow
+                    label={t("tts.gpuMemory", "GPU Memory")}
+                    description={t("tts.gpuMemoryDescription", "Fraction of GPU VRAM for vLLM (0.5-1.0). Lower = safer, higher = more capacity.")}
+                  >
+                    <input
+                      type="number"
+                      min="0.1"
+                      max="1.0"
+                      step="0.05"
+                      value={editGpuMem}
+                      onChange={(e) => setEditGpuMem(e.target.value)}
+                      className="text-xs bg-surface-1 dark:bg-surface-raised border border-border/50 rounded-md px-2 py-1.5 w-[80px] focus:outline-none focus:ring-2 focus:ring-ring/40"
+                    />
+                  </SettingsRow>
+                </SettingsPanelRow>
+
+                {/* Idle Timeout (swap mode) */}
+                {editModelMode === "swap" && (
+                  <SettingsPanelRow>
+                    <SettingsRow
+                      label={t("tts.idleTimeout", "Idle Timeout")}
+                      description={t("tts.idleTimeoutDescription", "Seconds to keep idle model loaded before unloading (swap mode). 0 = unload immediately.")}
+                    >
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min="0"
+                          max="600"
+                          step="5"
+                          value={editIdleTimeout}
+                          onChange={(e) => setEditIdleTimeout(e.target.value)}
+                          className="text-xs bg-surface-1 dark:bg-surface-raised border border-border/50 rounded-md px-2 py-1.5 w-[70px] focus:outline-none focus:ring-2 focus:ring-ring/40"
+                        />
+                        <span className="text-xs text-muted-foreground">sec</span>
+                      </div>
+                    </SettingsRow>
+                  </SettingsPanelRow>
+                )}
+
+                {/* Save Button */}
+                <SettingsPanelRow>
+                  <div className="w-full flex justify-end">
+                    <button
+                      onClick={handleSaveBridgeConfig}
+                      disabled={configSaving}
+                      className="text-xs px-4 py-1.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+                    >
+                      {configSaving ? t("common.saving", "Saving...") : t("tts.applyConfig", "Apply Configuration")}
+                    </button>
+                  </div>
+                </SettingsPanelRow>
+              </SettingsPanel>
+            </div>
+          )}
         </>
       )}
     </div>

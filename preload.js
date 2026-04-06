@@ -262,6 +262,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   voxtralCloneVoice: (name, audioBuffer) =>
     ipcRenderer.invoke("voxtral-clone-voice", name, audioBuffer),
   voxtralDeleteVoice: (voiceId) => ipcRenderer.invoke("voxtral-delete-voice", voiceId),
+  voxtralGetConfig: () => ipcRenderer.invoke("voxtral-get-config"),
+  voxtralUpdateConfig: (configUpdate) => ipcRenderer.invoke("voxtral-update-config", configUpdate),
+  voxtralModelsStatus: () => ipcRenderer.invoke("voxtral-models-status"),
+  voxtralLoadModel: (which) => ipcRenderer.invoke("voxtral-load-model", which),
+  voxtralUnloadModel: (which) => ipcRenderer.invoke("voxtral-unload-model", which),
 
   // Window control functions
   windowMinimize: () => ipcRenderer.invoke("window-minimize"),

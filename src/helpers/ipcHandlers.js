@@ -1532,6 +1532,27 @@ class IPCHandlers {
       return this.voxtralBridgeManager.deleteVoice(voiceId);
     });
 
+    // Voxtral Bridge — Config & model management
+    ipcMain.handle("voxtral-get-config", async () => {
+      return this.voxtralBridgeManager.getConfig();
+    });
+
+    ipcMain.handle("voxtral-update-config", async (event, configUpdate) => {
+      return this.voxtralBridgeManager.updateConfig(configUpdate);
+    });
+
+    ipcMain.handle("voxtral-models-status", async () => {
+      return this.voxtralBridgeManager.getModelsStatus();
+    });
+
+    ipcMain.handle("voxtral-load-model", async (event, which) => {
+      return this.voxtralBridgeManager.loadModel(which);
+    });
+
+    ipcMain.handle("voxtral-unload-model", async (event, which) => {
+      return this.voxtralBridgeManager.unloadModel(which);
+    });
+
     ipcMain.handle("cleanup-app", async (event) => {
       const fs = require("fs");
       const os = require("os");
